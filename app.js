@@ -22,8 +22,8 @@ function pdfLink(p){
  return url?'<a class="btn btn-primary" href="'+escaped(url)+'" target="_blank" rel="noopener noreferrer">阅读 PDF</a>':'';
 }
 function doiURL(doi){return 'https://doi.org/'+encodeURI(doi).replace(/#/g,'%23').replace(/\?/g,'%3F')}
-function evidenceDetails(p){const fields=p.evidence_fields||[];if(!fields.length)return '';const sum=fields.reduce((n,f)=>n+f.count,0);return '<details class="evidence-details"><summary>科研字段候选 '+fmt(sum)+' 条 · 查看分类</summary><div class="field-list">'+fields.map(f=>'<div><span>'+escaped(f.category)+' · '+escaped(f.field)+'</span><b>'+fmt(f.count)+'</b></div>').join('')+'</div><small>自动提取计数，仅供定位研究方向；请通过原刊核查。</small></details>'}
-function card(p){return `<article class="paper"><h3>${pdfURL(p)?'<a class="paper-title-link" href="'+escaped(pdfURL(p))+'" target="_blank" rel="noopener noreferrer">'+escaped(p.title)+'</a>':escaped(p.title)}</h3><div class="paper-meta"><span>${escaped(p.year||'年份未补充')}</span><span>${escaped(p.journal||'期刊待补充')}</span></div>${p.authors?`<p class="authors">${escaped(p.authors)}</p>`:''}<div class="tags">${[p.topic,...p.topics.filter(x=>x!==p.topic)].slice(0,4).map((t,i)=>`<span class="tag ${i===0?'main':''}">${escaped(t)}</span>`).join('')}${p.title_status.includes('OCR')?'<span class="tag">题名需要核查</span>':''}</div>${p.keywords?.length?`<div class="keywords"><span>关键词索引：</span>${p.keywords.slice(0,8).map(v=>`<button type="button" data-quick="${escaped(v)}">${escaped(v)}</button>`).join('')}</div>`:''}${evidenceDetails(p)}<div class="actions">${pdfLink(p)}${p.doi?`<span class="doi">DOI 候选： ${escaped(p.doi)}</span><button class="btn" data-copy="${escaped(p.doi)}">复制 DOI</button><a class="btn btn-primary" href="${escaped(doiURL(p.doi))}" target="_blank" rel="noopener noreferrer">访问原刊</a>`:'<span class="doi">DOI 暂未取得或待核验</span>'}</div></article>`}
+function evidenceDetails(p){const fields=p.evidence_fields||[];if(!fields.length)return '';const sum=fields.reduce((n,f)=>n+f.count,0);return '<details class="evidence-details"><summary>科研字段候选 '+fmt(sum)+' 条 · 查看分类</summary><div class="field-list">'+fields.map(f=>'<div><span>'+escaped(f.category)+' · '+escaped(f.field)+'</span><b>'+fmt(f.count)+'</b>'+((p.locations||[]).length?'<button type="button" class="text-btn" data-locate-paper="'+escaped(p.id)+'" data-locate-paper-field="'+escaped(f.category+' / '+f.field)+'">定位</button>':'')+'</div>').join('')+'</div><small>自动提取计数，仅供定位研究方向；请通过原刊核查。</small></details>'}
+function card(p){return `<article class="paper"><h3>${pdfURL(p)?'<a class="paper-title-link" href="'+escaped(pdfURL(p))+'" target="_blank" rel="noopener noreferrer">'+escaped(p.title)+'</a>':escaped(p.title)}</h3><div class="paper-meta"><span>${escaped(p.year||'年份未补充')}</span><span>${escaped(p.journal||'期刊待补充')}</span></div>${p.authors?`<p class="authors">${escaped(p.authors)}</p>`:''}<div class="tags">${[p.topic,...p.topics.filter(x=>x!==p.topic)].slice(0,4).map((t,i)=>`<span class="tag ${i===0?'main':''}">${escaped(t)}</span>`).join('')}${p.title_status.includes('OCR')?'<span class="tag">题名需要核查</span>':''}</div>${p.keywords?.length?`<div class="keywords"><span>关键词索引：</span>${p.keywords.slice(0,8).map(v=>`<button type="button" data-quick="${escaped(v)}">${escaped(v)}</button>`).join('')}</div>`:''}${evidenceDetails(p)}<div class="actions">${pdfLink(p)}${p.locations?.length?`<button type="button" class="btn" data-locate-paper="${escaped(p.id)}">原文定位</button>`:''}${p.doi?`<span class="doi">DOI 候选： ${escaped(p.doi)}</span><button class="btn" data-copy="${escaped(p.doi)}">复制 DOI</button><a class="btn btn-primary" href="${escaped(doiURL(p.doi))}" target="_blank" rel="noopener noreferrer">访问原刊</a>`:'<span class="doi">DOI 暂未取得或待核验</span>'}</div></article>`}
 
 /* Interactive document-topic map. All counts are computed from the current public snapshot. */
 const mapLeft=['种植与病害','化学成分与生物合成','提取与纯化','加工与贮藏','分析检测与质量评价'];
@@ -116,10 +116,111 @@ $('#mindmap')?.addEventListener('click',e=>{
  if('mindSearch' in b.dataset)mapNavigate(b.dataset.mindSearch,b.dataset.mindKeyword||'');
 });
 
+/* Page-level locator: candidates from approved PDFs, without an API. */
+const locateAliases=[...aliases,
+ ['HPLC','高效液相色谱','high-performance liquid chromatography','high performance liquid chromatography'],
+ ['UPLC','UHPLC','UPLC/UHPLC','超高效液相色谱','ultra-performance liquid chromatography'],
+ ['LC-MS/MS','LC–MS/MS','液相色谱串联质谱','液相色谱-串联质谱','tandem mass spectrometry'],
+ ['LC-MS','LC–MS','液相色谱质谱','液质联用','liquid chromatography-mass spectrometry'],
+ ['GC-MS','GC–MS','GC/MS','气相色谱质谱','气质联用','gas chromatography-mass spectrometry'],
+ ['流动相','mobile phase','eluent','洗脱','elution'],['色谱柱','chromatographic column','色谱柱与固定相','C18 column'],
+ ['检出限','LOD','limit of detection','detection limit'],['定量限','LOQ','limit of quantification','quantification limit'],
+ ['回收率','recovery','recoveries'],['精密度','precision','repeatability','重复性'],
+ ['线性','linearity','calibration','校准'],['检测波长','wavelength','detection wavelength'],['进样量','injection volume'],['流速','flow rate'],
+ ['指纹图谱','fingerprint'],['紫外可见分光光度法','UV-Vis','spectrophotometry'],['质谱','mass spectrometry'],
+ ['检测方法','分析检测','分析方法','仪器与平台'],['方法学性能','方法学验证','method validation']
+].map(g=>g.map(normalize));
+const locateState={q:'',field:'',doc:'',page:1};let locateRows=[],locateIndex=[];const locateLimit=8;
+const locateSection={methods:'实验方法候选',results:'结果部分候选',abstract:'摘要候选',discussion:'讨论部分候选',intro:'引言候选',front:'前部内容',conclusion:'结论部分候选',funding:'基金信息'};
+function locateTerms(q){
+ const n=normalize(q).replace(/[‐‑–—−]/g,'-');if(!n)return [];
+ const exact=locateAliases.filter(g=>g.includes(n));
+ if(exact.length)return [[...new Set(exact.flat())]];
+ // Space-separated terms are AND; known English multiword phrases can be quoted.
+ return (n.match(/"[^"]+"|[^\s,，;；]+/g)||[]).map(t=>t.replace(/^"|"$/g,'')).filter(Boolean).slice(0,10).map(t=>[...new Set([t,...locateAliases.filter(g=>g.includes(t)).flat()])]);
+}
+const locateNorm=x=>normalize(x).replace(/[‐‑–—−]/g,'-');
+function locateContains(text,term){
+ const n=locateNorm(term);if(!n)return false;
+ let pos=text.indexOf(n);while(pos>=0){
+  if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]/.test(text[pos-1]||'')){
+   if(!/[a-z0-9]$/.test(n)||!/[a-z0-9]/.test(text[pos+n.length]||''))return true;
+  }
+  pos=text.indexOf(n,pos+1);
+ }return false;
+}
+function locateBuild(entries){return entries.flatMap(p=>(p.locations||[]).filter(x=>Number.isInteger(x.page)&&x.page>0&&x.hits?.length).map(x=>({p,page:x.page,hits:x.hits.map(h=>({h,text:locateNorm(h.slice(0,4).join(' '))}))})));}
+function locateFind(index,q,field='',doc=''){
+ const groups=locateTerms(q),out=[];
+ for(const row of index){if(doc&&row.p.id!==doc)continue;
+  const eligible=row.hits.filter(({h})=>!field||h[0]===field||h[0]+' / '+h[1]===field);if(!eligible.length)continue;
+  const matched=groups.map(g=>row.hits.filter(x=>g.some(t=>locateContains(x.text,t))));
+  if(matched.some(x=>!x.length))continue;
+  // Field filter refers to an actual field on this PDF page, not a paper title.
+  const picked=new Map();
+  for(const x of [...eligible,...matched.flat()]){
+   const relevant=matched.filter(list=>list.includes(x)).length;
+   const h=x.h, isField=eligible.includes(x), isMethod=h[4]==='methods';
+   if(!field&&groups.length&&!relevant)continue;
+   if(field&&!isField&&!relevant)continue;
+   const score=relevant*8+(field&&isField?15:0)+(isMethod?5:0)+(h[0]==='分析检测'||h[0]==='方法学性能'||h[0]==='检测方法'?2:0)+(h[5]==='pdf_text_layer'?1:0);
+   const key=h[3]||h[1]+' '+h[2];if(!picked.has(key)||picked.get(key).score<score)picked.set(key,{h,score});
+  }
+  const hits=[...picked.values()].sort((a,b)=>b.score-a.score);
+  if(!hits.length)continue;
+  out.push({...row,hits,score:hits[0].score+(hits.some(x=>x.h[4]==='methods')?3:0)});
+ }
+ return out.sort((a,b)=>b.score-a.score||Number(b.p.year||0)-Number(a.p.year||0)||a.p.id.localeCompare(b.p.id)||a.page-b.page);
+}
+function pageLocationURL(p,page){const url=pdfURL(p);return url&&Number.isInteger(page)&&page>0?url+'#page='+page:'';}
+function locateHighlight(text,term){
+ const raw=String(text||''), needle=String(term||'').trim();if(!needle)return escaped(raw);
+ const low=raw.toLowerCase(),n=needle.toLowerCase();let pos=0,at=low.indexOf(n),out='';
+ while(at>=0){out+=escaped(raw.slice(pos,at))+'<mark>'+escaped(raw.slice(at,at+needle.length))+'</mark>';pos=at+needle.length;at=low.indexOf(n,pos);}
+ return out+escaped(raw.slice(pos));
+}
+function locateSnippet(h){
+ const source=h[5]==='ocr_candidate'?'OCR 候选':(h[6]?'待核查':'文本层');
+ return '<div class="locate-hit"><div class="locate-label"><strong>'+escaped(h[0]+' · '+h[1])+'</strong><span>'+escaped([locateSection[h[4]],source].filter(Boolean).join(' · '))+'</span></div><p>'+locateHighlight(h[3]||'（仅有词语索引）',h[2])+'</p><small>定位词：'+escaped(h[2]||h[1])+'</small></div>';
+}
+function locateCard(row){const {p,page,hits}=row,url=pageLocationURL(p,page);return '<article class="locate-result"><div class="locate-result-head"><div><div class="locate-meta"><span class="locate-page-label">PDF 第 '+page+' 页</span><span>'+escaped(p.year||'年份待核查')+'</span><span>'+escaped(p.journal||'')+'</span></div><h3>'+escaped(p.title)+'</h3></div>'+(url?'<a class="btn btn-primary" href="'+escaped(url)+'" target="_blank" rel="noopener noreferrer">打开第 '+page+' 页</a>':'')+'</div>'+hits.slice(0,2).map(x=>locateSnippet(x.h)).join('')+(hits.length>2?'<details class="locate-more"><summary>查看本页其他 '+(hits.length-2)+' 条命中</summary>'+hits.slice(2).map(x=>locateSnippet(x.h)).join('')+'</details>':'')+'<div class="locate-links">'+(p.doi?'<a href="'+escaped(doiURL(p.doi))+'" target="_blank" rel="noopener noreferrer">DOI：'+escaped(p.doi)+'</a>':'')+'</div></article>';}
+function renderLocate(){
+ if(!catalog||!$('#locate-results'))return;
+ $('#locate-query').value=locateState.q;$('#locate-field').value=locateState.field;
+ const paper=catalog.entries.find(p=>p.id===locateState.doc),docbox=$('#locate-document');
+ docbox.hidden=!paper;docbox.innerHTML=paper?'当前限定文献：<strong>'+escaped(paper.title)+'</strong> <button type="button" class="text-btn" data-locate-doc-clear>取消限定</button>':'';
+ if(!locateState.q&&!locateState.field&&!locateState.doc){$('#locate-status').textContent='输入关键词或选择科研字段开始检索。';$('#locate-results').innerHTML='';$('#locate-pages').innerHTML='';return;}
+ locateRows=locateFind(locateIndex,locateState.q,locateState.field,locateState.doc);
+ const total=locateRows.length,pages=Math.max(1,Math.ceil(total/locateLimit));locateState.page=Math.max(1,Math.min(locateState.page,pages));
+ $('#locate-status').textContent='命中 '+fmt(total)+' 个 PDF 页 · '+fmt(new Set(locateRows.map(x=>x.p.id)).size)+' 篇文献'+(locateState.q.includes(' ')?' · 多关键词在同一页中匹配':'');
+ $('#locate-results').innerHTML=total?locateRows.slice((locateState.page-1)*locateLimit,locateState.page*locateLimit).map(locateCard).join(''):'<div class="empty">未找到逐页候选。可尝试简化关键词、更换英文名称或阅读 PDF 全文；没有命中不表示论文未涉及该内容。</div>';
+ $('#locate-pages').innerHTML=total?'<button type="button" class="btn" data-locate-page="'+(locateState.page-1)+'" '+(locateState.page<=1?'disabled':'')+'>上一页</button><span>'+locateState.page+' / '+pages+' 页</span><button type="button" class="btn" data-locate-page="'+(locateState.page+1)+'" '+(locateState.page>=pages?'disabled':'')+'>下一页</button>':'';
+}
+function initLocate(){
+ if(!$('#locate-results'))return;
+ locateIndex=locateBuild(catalog.entries);
+ const groups=new Map();for(const row of locateIndex)for(const {h} of row.hits){if(!groups.has(h[0]))groups.set(h[0],new Set());groups.get(h[0]).add(h[1]);}
+ const preferred=['分析检测','检测方法','方法学性能','化学成分','提取工艺'];
+ const sorted=[...groups.keys()].sort((a,b)=>(preferred.indexOf(a)<0?99:preferred.indexOf(a))-(preferred.indexOf(b)<0?99:preferred.indexOf(b))||a.localeCompare(b,'zh-CN'));
+ $('#locate-field').innerHTML='<option value="">全部科研字段</option>'+sorted.map(g=>'<optgroup label="'+escaped(g)+'"><option value="'+escaped(g)+'">'+escaped(g)+'（全部）</option>'+[...groups.get(g)].sort((a,b)=>a.localeCompare(b,'zh-CN')).map(f=>'<option value="'+escaped(g+' / '+f)+'">'+escaped(f)+'</option>').join('')+'</optgroup>').join('');
+ $('#locate-stats').textContent=fmt(locateIndex.length)+' 个已索引 PDF 页 · '+fmt(catalog.stats.location_docs||0)+' 篇文献';
+ renderLocate();
+}
+function locateNavigate(doc='',field='',q=''){Object.assign(locateState,{doc,field,q,page:1});renderLocate();$('#locate').scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'',location.pathname+location.search+'#locate');}
+$('#locate-form')?.addEventListener('submit',e=>{e.preventDefault();Object.assign(locateState,{q:$('#locate-query').value.trim(),field:$('#locate-field').value,page:1});renderLocate();});
+$('#locate-field')?.addEventListener('change',e=>{Object.assign(locateState,{q:$('#locate-query').value.trim(),field:e.target.value,page:1});renderLocate();});
+$('#locate-reset')?.addEventListener('click',()=>{Object.assign(locateState,{q:'',field:'',doc:'',page:1});renderLocate()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!catalog)return;const d=b.dataset;
+ if('locatePaper' in d){const q=d.locatePaperField?'':state.q;locateNavigate(d.locatePaper,d.locatePaperField||'',q&&locateFind(locateIndex,q,'',d.locatePaper).length?q:'');}
+ if('locateTerm' in d){Object.assign(locateState,{q:d.locateTerm,field:'',page:1});renderLocate()}
+ if('locateDocClear' in d){locateState.doc='';locateState.page=1;renderLocate()}
+ if('locatePage' in d){locateState.page=Number(d.locatePage);renderLocate();$('#locate').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+
 function render(){if(!catalog)return;const rows=results(),pages=Math.max(1,Math.ceil(rows.length/limit));state.page=Math.min(state.page,pages);renderTopics();$('#result-count').textContent=`找到 ${fmt(rows.length)} 篇文献 · 目录共 ${fmt(catalog.stats.total)} 篇`;$('#paper-list').innerHTML=rows.length?rows.slice((state.page-1)*limit,state.page*limit).map(card).join(''):'<div class="empty">没有找到匹配文献。尝试其他关键词、主题或 DOI。</div>';$('#pagination').innerHTML=rows.length?`<button class="btn" data-page="${state.page-1}" ${state.page<=1?'disabled':''}>上一页</button><span>${state.page} / ${pages} 页</span><button class="btn" data-page="${state.page+1}" ${state.page>=pages?'disabled':''}>下一页</button>`:'';$('#active-filters').innerHTML=[['q',state.q],['topic',state.topic?(state.primary?'主主题：':'')+state.topic:''],['year',state.year],['doi',state.doi?'有 DOI':''],['evidence',state.evidence]].filter(x=>x[1]).map(([k,v])=>`<button data-clear="${k}" type="button">${escaped(v)} ×</button>`).join('');$('#q').value=state.q;$('#year').value=state.year;$('#doi-only').checked=state.doi;$('#evidence-category').value=state.evidence;$('#sort').value=state.sort;const params=new URLSearchParams();for(const [k,v] of Object.entries({q:state.q,topic:state.topic,primary:state.topic&&state.primary?'1':'',year:state.year,doi:state.doi?'1':'',evidence:state.evidence}))if(v)params.set(k,v);history.replaceState(null,'',location.pathname+(params.size?'?'+params:'' )+location.hash)}
 function toast(t){let e=$('#toast');e.textContent=t;e.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove('visible'),2300)}
 $('#search-form').addEventListener('submit',e=>{e.preventDefault();state.q=$('#q').value.trim();state.page=1;render();$('#search').scrollIntoView({behavior:'smooth',block:'start'})});$('#year').addEventListener('change',e=>{state.year=e.target.value;state.page=1;render()});$('#doi-only').addEventListener('change',e=>{state.doi=e.target.checked;state.page=1;render()});$('#evidence-category').addEventListener('change',e=>{state.evidence=e.target.value;state.page=1;render()});$('#sort').addEventListener('change',e=>{state.sort=e.target.value;state.page=1;render()});$('#reset-filters').addEventListener('click',()=>{Object.assign(state,{q:'',topic:'',primary:false,year:'',doi:false,evidence:'',page:1});render()});document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;let d=b.dataset;if('topic'in d){state.topic=d.topic;state.primary=false;state.page=1;render()}if('quick'in d){state.q=d.quick;state.page=1;render();$('#search').scrollIntoView({behavior:'smooth',block:'start'})}if(d.page){state.page=Number(d.page);render();$('#search').scrollIntoView({behavior:'smooth',block:'start'})}if(d.clear){state[d.clear]=d.clear==='doi'?false:'';if(d.clear==='topic')state.primary=false;state.page=1;render()}if(d.copy){try{await navigator.clipboard.writeText(d.copy);toast('DOI 已复制')}catch{toast('请长按选择 DOI 文本并复制')}}});
-(async()=>{try{let r=await fetch('catalog.json',{cache:'no-cache'});if(!r.ok)throw Error('目录加载失败');catalog=await r.json();let p=new URLSearchParams(location.search);state.q=p.get('q')||'';state.topic=p.get('topic')||'';state.primary=p.get('primary')==='1';state.year=p.get('year')||'';state.doi=p.get('doi')==='1';state.evidence=p.get('evidence')||'';let s=catalog.stats;$('#metrics').innerHTML=[['独立文献',s.total],['研究主题',Object.keys(s.topic_counts).length],['DOI 候选',s.doi_count],['科研字段候选',s.evidence_count||0]].map(([k,n])=>`<div class="metric"><span>${escaped(k)}</span><b>${fmt(n)}</b></div>`).join('');$('#year').innerHTML='<option value="">全部年份</option>'+Object.keys(s.years).sort((a,b)=>Number(b)-Number(a)).map(y=>`<option value="${escaped(y)}">${escaped(y)} 年（${fmt(s.years[y])}）</option>`).join('');$('#evidence-category').innerHTML='<option value="">全部科研分类</option>'+Object.entries(s.evidence_categories||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<option value="'+escaped(k)+'">'+escaped(k)+'（'+fmt(n)+'）</option>').join('');$('#snapshot').textContent=catalog.version;render();renderMindMap();updateQa()}catch(e){$('#result-count').textContent='目录加载失败';$('#paper-list').innerHTML=`<div class="empty">${escaped(e.message)}，请刷新页面后重试。</div>`}})();
+(async()=>{try{let r=await fetch('catalog.json',{cache:'no-cache'});if(!r.ok)throw Error('目录加载失败');catalog=await r.json();let p=new URLSearchParams(location.search);state.q=p.get('q')||'';state.topic=p.get('topic')||'';state.primary=p.get('primary')==='1';state.year=p.get('year')||'';state.doi=p.get('doi')==='1';state.evidence=p.get('evidence')||'';let s=catalog.stats;$('#metrics').innerHTML=[['独立文献',s.total],['研究主题',Object.keys(s.topic_counts).length],['DOI 候选',s.doi_count],['科研字段候选',s.evidence_count||0]].map(([k,n])=>`<div class="metric"><span>${escaped(k)}</span><b>${fmt(n)}</b></div>`).join('');$('#year').innerHTML='<option value="">全部年份</option>'+Object.keys(s.years).sort((a,b)=>Number(b)-Number(a)).map(y=>`<option value="${escaped(y)}">${escaped(y)} 年（${fmt(s.years[y])}）</option>`).join('');$('#evidence-category').innerHTML='<option value="">全部科研分类</option>'+Object.entries(s.evidence_categories||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<option value="'+escaped(k)+'">'+escaped(k)+'（'+fmt(n)+'）</option>').join('');$('#snapshot').textContent=catalog.version;render();renderMindMap();updateQa();initLocate()}catch(e){$('#result-count').textContent='目录加载失败';$('#paper-list').innerHTML=`<div class="empty">${escaped(e.message)}，请刷新页面后重试。</div>`}})();
 
 /* BYOK: direct browser-to-DeepSeek by default; optional explicit proxy. */
 const publicQA=(()=>{
