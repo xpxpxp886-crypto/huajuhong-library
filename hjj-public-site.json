@@ -1,4 +1,5 @@
 {
   "project": "huajuhong-public-catalog",
-  "schema": 2
+  "schema": 2,
+  "ai_endpoint": ""
 }

@@ -2,3 +2,17 @@
 
 /* Public research-field index */
 .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.evidence-details{margin:13px 0;padding:10px 12px;border:1px solid #d9e4dd;border-radius:8px;color:#245743;background:#f8fbf9}.evidence-details summary{cursor:pointer;font-weight:650}.field-list{display:grid;gap:5px;margin:12px 0}.field-list>div{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-bottom:1px solid #e5ece7;padding:5px 0}.evidence-details small{color:#52635b}.field-list b{white-space:nowrap}@media(max-width:700px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Cloud AI Q&A */
+.qa-panel{margin:22px 0 28px;padding:24px;border:1px solid #dbe6de;background:#fff;border-radius:14px;box-shadow:0 3px 12px rgba(26,65,44,.05);scroll-margin-top:20px}
+.qa-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:14px}.qa-head h2{margin:0 0 6px;font-size:23px;color:#154b38}.qa-head p{margin:0;color:#52655b;font-size:14px}
+.qa-status{font-size:12px;color:#79572a;background:#faf2df;padding:7px 10px;border-radius:30px;white-space:nowrap}.qa-status.ready{background:#e5f2e9;color:#21643f}
+#qa-question{width:100%;font:inherit;resize:vertical;min-height:94px;border:1px solid #cddbd2;border-radius:10px;padding:14px;background:#f9fbfa;color:#183b2e;box-sizing:border-box}
+#qa-question:focus{outline:2px solid #65a286;outline-offset:1px}.qa-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.qa-suggestions button{border:1px solid #d5e2da;background:#f4f8f5;color:#2c6149;border-radius:18px;padding:7px 11px;cursor:pointer;font-size:12px}
+.qa-actions{display:flex;justify-content:space-between;align-items:center;gap:15px}.qa-actions p{font-size:12px;color:#65766d;max-width:640px;margin:0;line-height:1.6}.qa-actions button{white-space:nowrap}
+.qa-answer{margin-top:20px;padding:18px;background:#f4f9f6;border:1px solid #d9e8dd;border-radius:10px}.qa-answer[hidden]{display:none}.qa-answer h3{margin:0 0 12px;color:#174b37}.qa-answer h4{margin:20px 0 9px}.qa-text{white-space:pre-wrap;line-height:1.8;color:#233e33}
+.qa-sources{display:grid;gap:8px}.qa-sources article{background:#fff;border:1px solid #d9e5dc;border-radius:8px;padding:11px;display:grid;gap:5px}.qa-sources article b{font-size:14px}.qa-sources small,.qa-sources span{font-size:12px;color:#5e7067}.qa-sources a{font-size:12px;color:#17684a;overflow-wrap:anywhere}.qa-disclaimer{font-size:12px;color:#617468;margin:15px 0 0}.qa-error{color:#944b38}
+@media(max-width:640px){.qa-head,.qa-actions{flex-direction:column;align-items:flex-start}.qa-panel{padding:17px}.qa-actions .btn{width:100%}}
+
+.qa-keybox{margin:0 0 16px;padding:14px;background:#f4f8f5;border:1px solid #d9e7dc;border-radius:10px}.qa-keybox label{display:block;font-size:13px;font-weight:650;color:#245743;margin-bottom:7px}.qa-keyrow{display:flex;gap:8px}.qa-keyrow input{min-width:0;flex:1;font:inherit;padding:10px 12px;border:1px solid #cddbd2;border-radius:8px;background:white;color:#183b2e}.qa-keybox p{font-size:12px;color:#52655b;line-height:1.6;margin:8px 0 0}.qa-keybox a{color:#17684a}.qa-keybox select{width:100%;max-width:390px}.qa-keybox [hidden]{display:none!important}
