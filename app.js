@@ -88,6 +88,63 @@ function mapTagList(entries,kind,topic){
  if(!entries.length)return '<span class="mind-none">暂无索引</span>';
  return entries.slice(0,6).map(([term,n])=>'<button type="button" class="mind-tag" data-mind-search="'+escaped(topic)+'" data-mind-keyword="'+escaped(term)+'" title="'+escaped(kind)+'：'+fmt(n)+' 篇文献含该索引"><span>'+escaped(term)+'</span><small>'+fmt(n)+'</small></button>').join('');
 }
+/* Brief research overviews, grounded in named in-library representative papers.
+   Each statement is shown only while all of its supporting papers are present. */
+const mapModuleNotes={
+ '种植与病害':[
+  {label:'原料与生长环境',text:'关注产地生态因素、肥料管理和化州柚种质资源，研究原料差异与根际微生物群落的关系。',refs:[['697cf2ad77646d7cde69c947','不同产地与生态因素','产地与采样'],['5d53a9400f6d8e7f2558d4c8','施肥与微生物群落','品种与生长条件']]},
+  {label:'病害与微生物',text:'现有研究比较健康与脚腐病植株的根区及茎组织微生物，并鉴定相关内生真菌，为病害监测和栽培研究提供线索。',refs:[['bb3880d3162cbd771095ef0c','脚腐病微生物研究','样品与研究对象'],['f2f30eee203f4af7809b2e16','内生真菌研究','研究结论']]}
+ ],
+ '化学成分与生物合成':[
+  {label:'主要成分与组成变化',text:'研究化橘红黄酮、多糖及挥发性成分，关注果实发育过程中代谢成分变化，以及多糖的制备与表征。',refs:[['47ab252859f4a08aa3c1b091','发育期代谢组','化学成分鉴定'],['041f356258bbfa3f85dce25e','均一多糖','化学成分鉴定']]},
+  {label:'成分合成调控',text:'从基因调控和分泌腔发育解释成分积累；代表研究涉及茉莉酸相关的 CgMYC2 与柚皮苷合成，以及 CgLS 与柠檬烯合成。',refs:[['2300e0bef83b1172680f0245','柚皮苷合成','信号通路与靶点'],['2154180ac1ed42c99fd579b9','柠檬烯合成','研究结论']]}
+ ],
+ '提取与纯化':[
+  {label:'提取方式',text:'现有文献覆盖柚皮苷超声辅助提取、黄酮深共熔溶剂提取以及精油超临界 CO₂ 萃取，针对不同目标成分优化工艺。',refs:[['a12089a82ab1100ddc7e9f6a','超声提取柚皮苷','提取时间与温度'],['5d196054816b5be52c9d18ee','深共熔溶剂提取','提取溶剂与体系'],['1bef7c7307d40315df52efca','超临界萃取','提取与净化操作']]},
+  {label:'工艺优化指标',text:'可比较溶剂、时间、温度、料液比等工艺条件，并结合提取率、成分含量或后续活性评价选择工艺。不同目标成分不能直接套用同一最优条件。',refs:[['a4f3c4d0cbfb5d7d4054110f','挥发油工艺优化','料液比与浓度'],['f8fb47a73c6bdaa7e86427da','提取物制备条件','提取时间与温度']]}
+ ],
+ '加工与贮藏':[
+  {label:'干燥与品质',text:'研究不同干燥技术及热风干燥动力学如何影响加工过程和品质，关注工艺参数与原料质量控制。',refs:[['501a3a20a65bd30064fa450a','热风干燥动力学','干燥与加工条件'],['af8db4bc2b9656507f8c0c60','干燥方式比较','干燥与加工条件']]},
+  {label:'炮制与成分保护',text:'梳理传统炮制与现代加工技术，并开展挥发油包合工艺研究；检索时可比较加工条件、成分变化与品质指标。',refs:[['8ff6fc6733ea44fdff7e4b17','炮制与加工综述','干燥与加工条件'],['47953596f78071e55e345c48','挥发油包合','提取与净化操作']]}
+ ],
+ '分析检测与质量评价':[
+  {label:'成分检测与定量',text:'高效液相色谱用于柚皮苷含量测定，近红外光谱用于柚皮苷、野漆树苷的快速测定；可进一步对照色谱条件和方法学验证。',refs:[['72b97caf179572ff5ebf715f','HPLC 测定柚皮苷','仪器与平台'],['64e613ec18b03ab723d1e3af','近红外快速测定','含量与定量']]},
+  {label:'质量鉴别与安全评价',text:'指纹图谱、质谱、红外光谱与化学计量学用于品种和质量鉴别；免疫亲和净化结合 UPLC-MS/MS 的研究还将检测范围扩展至真菌毒素。',refs:[['5b298f6141f8bf4344867afe','指纹图谱与鉴别','仪器与平台'],['d5dad12c6bb0272e07fbeada','真菌毒素检测','仪器与平台']]}
+ ],
+ '功能活性与药理':[
+  {label:'活性成分与实验评价',text:'关注黄酮、多糖及提取物的抗氧化、抗炎、祛痰等活性，现有资料包含体外研究和动物实验。',refs:[['c9f7ed121788dab10d041229','多糖体外活性','生物活性及效应'],['44d8787205c8a2f8e9c84511','多糖动物实验','实验模型']]},
+  {label:'呼吸系统与代谢研究',text:'呼吸系统研究涉及气道炎症和气管平滑肌等模型，代谢研究涉及肥胖及肠道菌群。动物、细胞及网络预测证据不能等同于人体临床疗效。',refs:[['025d9ee971c03cc9f3538338','气管平滑肌研究','实验模型'],['4144cbfd7c4d532b221940f1','肥胖与肠道菌群','实验模型']]}
+ ],
+ '作用机制与分子研究':[
+  {label:'植物生物学机制',text:'利用转录组、靶向代谢组等方法研究活性成分合成调控，并关注分泌腔形成相关的细胞壁降解过程。',refs:[['9b3a4b27e36f1d57a2f93798','成分合成调控','信号通路与靶点'],['6a0ea12463c628dd602ea313','分泌腔形成','研究结论']]},
+  {label:'药理机制研究',text:'网络药理学、分子对接、代谢组学用于提出潜在通路和靶点；应结合实际实验验证区分计算预测与生物学证据。',refs:[['bbdbd9565dc012e17492e4d8','网络药理学与分子对接','信号通路与靶点'],['a9cdb0b0ca447cf8a65e76a6','血清代谢组学','信号通路与靶点']]}
+ ],
+ '食品应用与产业化':[
+  {label:'产品开发',text:'已有复合饮料制备及体外活性评价研究，也有挥发油吸入制剂的研发；两者对应食品加工与药物制剂不同应用方向。',refs:[['22cb2677a24ec73689f1d153','复合饮料开发','研究结论'],['bec43b7577b7445d52d9c3e6','挥发油制剂','研究结论']]},
+  {label:'产业与品牌',text:'产业研究关注化橘红行业的发展策略、地理标志信号和电商平台品牌溢价，为市场定位和产品价值研究提供参考。',refs:[['fd0ee4ed4d5066e1ac4a8eb8','产业发展策略','研究结论'],['848a5a00470fcdfc792287ea','地理标志与品牌','统计与模型']]}
+ ],
+ '拓展参考（非化橘红）':[
+  {label:'跨原料的方法参考',text:'收录百香果果皮黄酮提取工艺研究，可借鉴提取参数和工艺优化思路；其实验结果不能直接作为化橘红数据。',refs:[['5a5fa32bd4f06a6daac416b7','百香果果皮提取','提取与净化操作']]}
+ ]
+};
+function mapSummaryRef(p,label,field){
+ const hit=(p.locations||[]).flatMap(x=>x.hits||[]).find(h=>h[1]===field);
+ if(p.locations?.length)return '<button class="mind-source-btn" type="button" data-mind-locate="'+escaped(p.id)+'" data-mind-field="'+escaped(hit?hit[0]+' / '+hit[1]:'')+'" title="'+escaped(p.title)+'">'+escaped(label)+' · 原文定位</button>';
+ const url=pdfURL(p)||(p.doi?doiURL(p.doi):'');return url?'<a class="mind-source-btn" href="'+escaped(url)+'" target="_blank" rel="noopener noreferrer" title="'+escaped(p.title)+'">'+escaped(label)+' · 原文</a>':'<span class="mind-source-btn">'+escaped(label)+'</span>';
+}
+function mapModuleSummary(group,topic){
+ const byId=new Map(group.items.map(p=>[p.id,p]));
+ const notes=(mapModuleNotes[topic]||[]).filter(note=>note.refs.every(([id])=>byId.has('pdf_'+id)));
+ const counts=mapBranchTerms(group).map(term=>{const n=group.keywords.find(x=>x[0]===term)?.[1]||group.fields.find(x=>x[0]===term)?.[1]||0;return [term,n]}).filter(x=>x[1]);
+ const dynamic=counts.length?'<div class="mind-overview-counts"><span>当前索引重点</span>'+counts.map(([k,n])=>'<button type="button" data-mind-search="'+escaped(topic)+'" data-mind-keyword="'+escaped(k)+'">'+escaped(k)+' <b>'+fmt(n)+' 篇</b></button>').join('')+'</div>':'';
+ if(!topic){
+  const top=[...mapGroups.values()].filter(g=>g.topic!=='拓展参考（非化橘红）').sort((a,b)=>b.items.length-a.items.length).slice(0,3);
+  return '<section class="mind-overview"><h4>整体研究概况</h4><p>现有资料从原料种植、化学成分及提取加工出发，延伸至分析检测、功能活性、分子机制与产业应用。当前文献主要集中于'+top.map(g=>escaped(g.topic)+'（'+fmt(g.items.length)+' 篇）').join('、')+'。选择分支可查看该模块简要概述与代表研究。</p></section>';
+ }
+ const summaries=notes.length?notes.map(note=>'<div class="mind-overview-item"><strong>'+escaped(note.label)+'</strong><p>'+escaped(note.text)+'</p><div class="mind-source-links">'+note.refs.map(([id,label,field])=>mapSummaryRef(byId.get('pdf_'+id),label,field)).join('')+'</div></div>').join(''):'<p>本模块收录 '+fmt(group.items.length)+' 篇相关文献。请通过下方索引、文献示例与原文查看具体研究内容。</p>';
+ return '<section class="mind-overview"><div class="mind-overview-title"><h4>模块小结</h4><span>基于本库代表文献的研究范围归纳</span></div>'+summaries+dynamic+'</section>';
+}
+
 function showMindDetail(topic){
  if(!catalog)return;
  if(topic&&!mapGroups.has(topic))return;
@@ -101,7 +158,7 @@ function showMindDetail(topic){
  const notice=topic==='拓展参考（非化橘红）'?'<p class="mind-ref-only">此分支仅用于比较方法或背景参考，不作为化橘红直接研究证据。</p>':'';
  const facets='<div class="mind-facets"><section><h4>常见关键词索引</h4><div class="mind-tags">'+mapTagList(keys,'关键词索引',topic)+'</div></section><section><h4>常见科研字段</h4><div class="mind-tags">'+mapTagList(fields,'科研字段候选',topic)+'</div></section></div>';
  const papers='<h4 class="mind-paper-heading">文献示例（按年份排序）</h4><div class="mind-papers">'+newest.map(p=>'<article><span>'+escaped(p.year||'年份待核查')+'</span><strong>'+escaped(p.title)+'</strong>'+(pdfLink(p)|| (p.doi?'<a class="btn" href="'+escaped(doiURL(p.doi))+'" target="_blank" rel="noopener noreferrer">访问原刊</a>':''))+'</article>').join('')+'</div>';
- $('#mind-detail').innerHTML=heading+notice+facets+papers;
+ $('#mind-detail').innerHTML=heading+notice+mapModuleSummary(group,topic)+facets+papers;
 }
 function mapNavigate(topic,term=''){
  Object.assign(state,{topic,primary:!!topic,q:term,year:'',doi:false,evidence:'',page:1});
@@ -111,9 +168,10 @@ function mapNavigate(topic,term=''){
 $('#mindmap')?.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b||!catalog)return;
- if('mindTopic' in b.dataset)showMindDetail(b.dataset.mindTopic);
+ if('mindTopic' in b.dataset){showMindDetail(b.dataset.mindTopic);$('#mind-detail').scrollIntoView({behavior:'smooth',block:'nearest'});}
  if('mindRoot' in b.dataset)showMindDetail('');
  if('mindSearch' in b.dataset)mapNavigate(b.dataset.mindSearch,b.dataset.mindKeyword||'');
+ if('mindLocate' in b.dataset)locateNavigate(b.dataset.mindLocate,b.dataset.mindField||'');
 });
 
 /* Page-level locator: candidates from approved PDFs, without an API. */
